@@ -1,0 +1,8 @@
+{
+    "accuracy": 0.8875555555555555,
+    "f1_macro": 0.8878890565106127,
+    "inference_ms_per_image": 0.009309511114325788,
+    "train_time_s": 18.508781699987594,
+    "best_epoch": 13,
+    "device": "cuda"
+}

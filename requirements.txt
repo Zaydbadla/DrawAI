@@ -3,3 +3,4 @@ numpy
 Pillow
 matplotlib
 scikit-learn
+torch 
