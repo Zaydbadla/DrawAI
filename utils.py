@@ -11,6 +11,8 @@ VAL_DIR = Path("data/splits/val")
 TEST_DIR = Path("data/splits/test")
 MODEL_DIR = Path("models")
 RESULTS_DIR = Path("results")
+EMBEDDING_DIR = Path("data/embeddings")
+
 
 RANDOM_SEED = 42
 
@@ -72,3 +74,14 @@ def save_results(name, results):
         json.dump(results, file, indent=4)
 
     print(f"Results saved to {output_path}")
+
+
+def load_features(split, features, class_names):
+    """Load raw pixels or CNN embeddings for one split (train/val/test)."""
+
+    if features == "raw":
+        split_dirs = {"train": TRAIN_DIR, "val": VAL_DIR, "test": TEST_DIR}
+        return load_data(split_dirs[split], class_names)
+
+    data = np.load(EMBEDDING_DIR / f"{split}.npz")
+    return data["X"], data["y"]
