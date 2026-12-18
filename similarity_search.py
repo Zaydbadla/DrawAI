@@ -24,7 +24,7 @@ def find_top_k(queries, database, k=TOP_K):
     return np.argsort(-similarity, axis=1)[:, :k]
 
 
-def show_image(ax, pixels, title, color):
+def show_image(ax, pixels, title="", color="black", frame="lightgray", frame_width=1):
     """Draw one sketch large and smooth, black strokes on white."""
     ax.imshow(
         pixels.reshape(28, 28),
@@ -33,38 +33,60 @@ def show_image(ax, pixels, title, color):
         vmax=1,
         interpolation="lanczos",
     )
-    ax.set_title(title, color=color, fontsize=16, fontweight="bold")
+    ax.set_title(title, color=color, fontsize=15, fontweight="bold")
     ax.set_xticks([])
     ax.set_yticks([])
     for spine in ax.spines.values():
-        spine.set_color("lightgray")
+        spine.set_color(frame)
+        spine.set_linewidth(frame_width)
 
 
 def plot_example(class_name, query, class_names, X_train, y_train, X_val, top):
-    """One drawing and its 3 most similar training drawings per method."""
+    """The drawing once on the left, its 3 most similar per method on the right."""
 
-    fig, axes = plt.subplots(
-        len(METHODS), 1 + TOP_K, figsize=(3 * (1 + TOP_K), 3.4 * len(METHODS))
+    fig = plt.figure(figsize=(13, 6.4))
+    grid = fig.add_gridspec(
+        len(METHODS), 2 + TOP_K, width_ratios=[1.6, 0.55] + [1] * TOP_K,
+        wspace=0.15, hspace=0.3,
     )
 
+    # Left: the drawing, large, over both rows
+    ax_query = fig.add_subplot(grid[:, 0])
+    show_image(ax_query, X_val[query], f"Zeichnung: {class_name}",
+               frame="black", frame_width=3)
+
     for row, (method, label) in enumerate(METHODS.items()):
-        show_image(axes[row, 0], X_val[query], "Zeichnung", "black")
-        axes[row, 0].set_ylabel(label, fontsize=20, fontweight="bold")
+        # Arrow from the drawing to the matches of this method
+        ax_arrow = fig.add_subplot(grid[row, 1])
+        ax_arrow.axis("off")
+        ax_arrow.annotate("", xy=(1, 0.5), xytext=(0, 0.5),
+                          xycoords="axes fraction",
+                          arrowprops=dict(arrowstyle="->", lw=3, color="gray"))
+        ax_arrow.text(0.5, 0.62, label, ha="center", fontsize=17,
+                      fontweight="bold", transform=ax_arrow.transAxes)
 
         for rank, match in enumerate(top[method][query], start=1):
             correct = class_names[y_train[match]] == class_name
+            color = "green" if correct else "red"
+            mark = "✓" if correct else "✗"
             show_image(
-                axes[row, rank],
+                fig.add_subplot(grid[row, 1 + rank]),
                 X_train[match],
-                f"{rank}. {class_names[y_train[match]]}",
-                "green" if correct else "red",
+                f"{mark} {class_names[y_train[match]]}",
+                color=color,
+                frame=color,
+                frame_width=4,
             )
 
-    fig.tight_layout()
+    fig.suptitle("Die 3 ähnlichsten Trainingszeichnungen", fontsize=19,
+                 fontweight="bold", x=0.62)
+    fig.text(0.62, 0.0, "Über jedem Bild: echte Klasse des Trainingsbildes  ·  "
+             "✓ = gleiche Klasse wie die Zeichnung", ha="center", fontsize=12,
+             color="gray")
 
     FIGURES_DIR.mkdir(exist_ok=True)
     output_path = FIGURES_DIR / f"similar_{class_name.replace(' ', '_')}.png"
-    fig.savefig(output_path, dpi=300, facecolor="white")
+    fig.savefig(output_path, dpi=300, facecolor="white", bbox_inches="tight")
     plt.close(fig)
     print(f"Figure saved to {output_path}")
 
@@ -75,6 +97,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--classes", nargs="+", default=["cat", "fish"])
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
+    parser.add_argument("--contrast", action="store_true")
     args = parser.parse_args()
 
     class_names = get_class_names()
@@ -109,7 +132,21 @@ def main():
     rng = np.random.default_rng(args.seed)
     for class_name in args.classes:
         class_id = class_names.index(class_name)
-        query = rng.choice(np.flatnonzero(y_val == class_id))
+        candidates = np.flatnonzero(y_val == class_id)
+
+        if args.contrast:
+            # Only drawings where CNN finds 3/3 correct and Pixel at most 1/3
+            pixel_hits = (y_train[top["raw"][candidates]] == class_id).sum(axis=1)
+            cnn_hits = (y_train[top["cnn"][candidates]] == class_id).sum(axis=1)
+
+            # No almost fully black "blob" drawings among the pixel matches
+            filled = X_train_raw.mean(axis=1) > 0.35
+            no_blobs = ~filled[top["raw"][candidates]].any(axis=1)
+
+            candidates = candidates[(cnn_hits == 3) & (pixel_hits <= 1) & no_blobs]
+            print(f"{class_name}: {len(candidates)} matching examples")
+
+        query = rng.choice(candidates)
         plot_example(class_name, query, class_names, X_train_raw, y_train, X_val_raw, top)
 
 
