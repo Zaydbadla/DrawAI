@@ -227,3 +227,6 @@ letzte_zeichnung.png
 
 # DrawAI - Trainierte Modelle
 models/
+
+# DrawAI - Grafiken fürs Poster
+figures/
