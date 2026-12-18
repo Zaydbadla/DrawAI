@@ -1,77 +1,154 @@
-from pathlib import Path
+import time
 
 import gradio as gr
-from PIL import Image
+import numpy as np
+from PIL import Image, UnidentifiedImageError
+
+from predictor import Predictor, to_display_image, to_quickdraw_format
 
 
-# Path to the latest drawing
-BILD_DATEI = Path("letzte_zeichnung.png")
+# Load the model once at startup
+predictor = Predictor()
+
+# Latest result, shared between iPad and beamer
+letztes_ergebnis = {"version": 0}
+
+# iPad: no scrolling while drawing, compact button
+# Beamer: everything 70 % larger
+CSS = """
+#zeichenflaeche, #zeichenflaeche canvas { touch-action: none; }
+body { overscroll-behavior: none; }
+#senden button, #senden { font-size: 12px; min-height: 36px; }
+#titel, #titel * { font-size: 12px; }
+#anzeige { zoom: 1.7; }
+"""
 
 
-def zeichnung_empfangen(bild):
-    """Saves the drawing received from the iPad."""
+def bild_laden(datei, versuche=10):
+    """Opens the uploaded drawing, waits if the upload is not finished yet."""
 
-    if bild is None or bild.get("composite") is None:
-        return "Bitte zeichne zuerst etwas!"
+    for _ in range(versuche):
+        try:
+            with Image.open(datei["path"]) as bild:
+                return np.array(bild.convert("RGBA"))
+        except (OSError, UnidentifiedImageError):
+            time.sleep(0.2)
 
-    # Extract the final image from the Gradio editor
-    fertiges_bild = Image.fromarray(bild["composite"])
-
-    # Save the drawing locally on the laptop
-    fertiges_bild.save(BILD_DATEI)
-
-    return "Zeichnung erfolgreich übertragen!"
+    return None
 
 
-def bild_anzeigen():
-    """Loads the most recently saved drawing."""
+def zeichnung_empfangen(daten):
+    """Receives the drawing from the iPad and lets the CNN predict it."""
 
-    if not BILD_DATEI.exists():
-        return None
+    if not daten:
+        return "Please draw something first!"
 
-    with Image.open(BILD_DATEI) as bild:
-        return bild.copy()
+    # The composite is the finished drawing; fall back to the drawn layer
+    datei = daten.get("composite") or (daten.get("layers") or [None])[0]
+    if datei is None:
+        return "Please draw something first!"
+
+    bild = bild_laden(datei)
+    if bild is None:
+        return "Upload failed – please press Send again."
+
+    pixels = to_quickdraw_format(bild)
+    if pixels is None:
+        return "Please draw something first!"
+
+    top_klassen, aehnliche = predictor.predict(pixels)
+
+    letztes_ergebnis.update(
+        version=letztes_ergebnis["version"] + 1,
+        zeichnung=to_display_image(pixels),
+        klassen=top_klassen,
+        aehnliche=aehnliche,
+    )
+
+    return "Sent – look at the screen!"
 
 
-with gr.Blocks() as demo:
-    gr.Markdown("# DrawAI")
-    gr.Markdown("Interaktive Zeichnungserkennung – erster Prototyp")
+def anzeige_aktualisieren(gesehene_version):
+    """Shows the newest result on the beamer, only if something changed."""
 
-    # Interface for the iPad
-    with gr.Tab("iPad – Zeichnen"):
-        zeichnung = gr.Sketchpad(
-            label="Zeichenfläche",
-            type="numpy",
-            width=400,
-            height=400,
-            brush=gr.Brush(
-                colors=["#000000", "#FF0000", "#0000FF", "#00AA00"],
-                color_mode="fixed"
+    if letztes_ergebnis["version"] == gesehene_version:
+        return [gr.skip()] * 5 + [gesehene_version]
+
+    # Each similar drawing gets its class name as label
+    aehnliche = [
+        gr.Image(value=bild, label=name)
+        for bild, name in letztes_ergebnis["aehnliche"]
+    ]
+
+    return [
+        letztes_ergebnis["zeichnung"],
+        letztes_ergebnis["klassen"],
+        *aehnliche,
+        letztes_ergebnis["version"],
+    ]
+
+
+with gr.Blocks(title="DrawAI") as demo:
+
+    # Page 1 (iPad): http://<laptop-ip>:7860/
+    with gr.Row(equal_height=True):
+        gr.Markdown("Draw something!", elem_id="titel")
+        senden = gr.Button("Send", variant="primary", elem_id="senden")
+
+    status = gr.Markdown()
+
+    zeichnung = gr.Sketchpad(
+        elem_id="zeichenflaeche",
+        show_label=False,
+        type="numpy",
+        canvas_size=(600, 600),
+        fixed_canvas=True,
+        height="85vh",
+        layers=False,
+        transforms=(),
+        brush=gr.Brush(default_size=12, colors=["#000000"], color_mode="fixed"),
+        eraser=gr.Eraser(default_size=30),
+    )
+
+    senden.click(
+        fn=zeichnung_empfangen,
+        inputs=zeichnung,
+        outputs=status,
+        preprocess=False,
+    )
+
+
+# Page 2 (beamer): http://localhost:7860/display
+with demo.route("Display", "/display"):
+    with gr.Column(elem_id="anzeige"):
+        gr.Markdown("# DrawAI")
+
+        with gr.Row():
+            ki_bild = gr.Image(
+                label="What the AI sees (28×28)",
+                height=220,
+                width=220,
+                buttons=[],
             )
-        )
+            vorhersage = gr.Label(
+                label="The AI thinks this is …", num_top_classes=3
+            )
 
-        senden = gr.Button("Zeichnung senden")
-        status = gr.Textbox(label="Status")
+        gr.Markdown("### The 3 most similar drawings from the training data")
 
-        senden.click(
-            fn=zeichnung_empfangen,
-            inputs=zeichnung,
-            outputs=status
-        )
+        with gr.Row():
+            aehnliche_bilder = [
+                gr.Image(height=200, width=200, buttons=[]) for _ in range(3)
+            ]
 
-    # Interface for the laptop
-    with gr.Tab("Laptop – Anzeige"):
-        anzeige = gr.Image(label="Letzte Zeichnung")
-        aktualisieren = gr.Button("Zeichnung aktualisieren")
-
-        aktualisieren.click(
-            fn=bild_anzeigen,
-            outputs=anzeige
-        )
+    gesehene_version = gr.State(0)
+    timer = gr.Timer(1.0)
+    timer.tick(
+        fn=anzeige_aktualisieren,
+        inputs=gesehene_version,
+        outputs=[ki_bild, vorhersage, *aehnliche_bilder, gesehene_version],
+    )
 
 
 if __name__ == "__main__":
-    demo.launch(
-        server_name="0.0.0.0",
-        server_port=7860
-    )
+    demo.launch(server_name="0.0.0.0", server_port=7860, css=CSS)
