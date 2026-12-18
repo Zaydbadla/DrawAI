@@ -1,0 +1,6 @@
+{
+    "accuracy": 0.892,
+    "f1_macro": 0.8922499654885756,
+    "inference_ms_per_image": 2.010735777777781,
+    "train_time_s": 64.90501949999998
+}

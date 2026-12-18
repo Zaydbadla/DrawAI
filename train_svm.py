@@ -3,11 +3,13 @@ import time
 
 import joblib
 from sklearn.calibration import CalibratedClassifierCV
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC, LinearSVC
 
 from utils import (
-    MODEL_DIR, RANDOM_SEED, TRAIN_DIR, VAL_DIR,
-    evaluate, get_class_names, load_data, save_results,
+    MODEL_DIR, RANDOM_SEED,
+    evaluate, get_class_names, load_features, save_results,
 )
 
 
@@ -31,19 +33,24 @@ def main():
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--kernel", choices=["linear", "rbf"], default="linear")
+    parser.add_argument("--features", choices=["raw", "cnn"], default="raw")
     args = parser.parse_args()
 
-    name = f"svm_{args.kernel}_raw"
+    name = f"svm_{args.kernel}_{args.features}"
     class_names = get_class_names()
 
-    X_train, y_train = load_data(TRAIN_DIR, class_names)
-    X_val, y_val = load_data(VAL_DIR, class_names)
+    X_train, y_train = load_features("train", args.features, class_names)
+    X_val, y_val = load_features("val", args.features, class_names)
 
     print(f"Model: {name}")
-    print(f"Training images: {len(X_train)}")
-    print(f"Validation images: {len(X_val)}")
+    print(f"Training data: {X_train.shape}")
+    print(f"Validation data: {X_val.shape}")
 
     model = build_model(args.kernel)
+
+    # CNN features have very different value ranges -> standardize them
+    if args.features == "cnn":
+        model = make_pipeline(StandardScaler(), model)
 
     print("\nTraining started...")
     start = time.perf_counter()
