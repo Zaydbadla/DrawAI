@@ -19,6 +19,9 @@ SPLITS = {"val": VAL_DIR, "test": TEST_DIR}
 FIGURES_DIR = Path("figures")
 TOP_K = 3
 
+# German labels for the poster figure
+LABELS = {"direct": "Direkt", "hierarchical": "Hierarchisch"}
+
 
 def load_model(state, num_classes):
     """Build a DrawCNN and load trained weights into it."""
@@ -141,7 +144,7 @@ def plot_example(i, X, y, X_train, y_train, class_names, results, category_names
     for row, (label, (probabilities, similar)) in enumerate(results.items()):
         predicted = probabilities[i].argmax()
         text = f"sagt: {class_names[predicted]}\n({probabilities[i, predicted]:.0%})"
-        if label == "Hierarchisch":
+        if label == "hierarchical":
             c = hier.category_probabilities[i].argmax()
             text = (f"1. {category_names[c]} ({hier.category_probabilities[i, c]:.0%})\n"
                     f"2. {class_names[predicted]} ({probabilities[i, predicted]:.0%})")
@@ -150,7 +153,7 @@ def plot_example(i, X, y, X_train, y_train, class_names, results, category_names
         ax.axis("off")
         ax.annotate("", xy=(1, 0.5), xytext=(0, 0.5), xycoords="axes fraction",
                     arrowprops=dict(arrowstyle="->", lw=3, color="gray"))
-        ax.text(0.5, 0.62, label, ha="center", fontsize=16, fontweight="bold",
+        ax.text(0.5, 0.62, LABELS[label], ha="center", fontsize=16, fontweight="bold",
                 transform=ax.transAxes)
         ax.text(0.5, 0.38, text, ha="center", va="top", fontsize=12, fontweight="bold",
                 color="green" if predicted == y[i] else "red", transform=ax.transAxes)
@@ -192,14 +195,14 @@ def main():
         category_of[hier.ids[category]] = c
 
     results, summary = {}, {}
-    for label, approach in {"Direkt": Direct(), "Hierarchisch": hier}.items():
+    for label, approach in {"direct": Direct(), "hierarchical": hier}.items():
         approach.fit_database(X_train, y_train)
         results[label] = approach.predict(X)
         summary[label] = metrics(*results[label], y, y_train, category_of)
 
-    print(f"\n{'':24s}{'Direkt':>10s}{'Hierarchisch':>14s}")
-    for key in summary["Direkt"]:
-        a, b = summary["Direkt"][key], summary["Hierarchisch"][key]
+    print(f"\n{'':24s}{'Direct':>10s}{'Hierarchical':>14s}")
+    for key in summary["direct"]:
+        a, b = summary["direct"][key], summary["hierarchical"][key]
         fmt = "{:>10d}{:>14d}" if isinstance(a, int) else "{:>10.2%}{:>14.2%}"
         print(f"{key:24s}" + fmt.format(a, b))
 

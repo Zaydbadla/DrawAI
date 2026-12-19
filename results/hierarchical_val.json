@@ -1,5 +1,5 @@
 {
-    "Direkt": {
+    "direct": {
         "accuracy": 0.8875555555555555,
         "top3_accuracy": 0.9608888888888889,
         "category_accuracy": 0.9288888888888889,
@@ -8,7 +8,7 @@
         "errors_across_category": 160,
         "precision_at_3": 0.8773333333333333
     },
-    "Hierarchisch": {
+    "hierarchical": {
         "accuracy": 0.8742222222222222,
         "top3_accuracy": 0.9493333333333334,
         "category_accuracy": 0.9226666666666666,
