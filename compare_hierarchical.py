@@ -130,7 +130,7 @@ def metrics(probabilities, similar, y, y_train, category_of):
     }
 
 
-def plot_example(i, X, y, X_train, y_train, class_names, results, category_names, hier):
+def plot_example(i, X, y, X_train, y_train, class_names, results, category_names, hier, split):
     """One drawing; per approach its prediction and its 3 most similar."""
 
     class_name = class_names[y[i]]
@@ -169,7 +169,8 @@ def plot_example(i, X, y, X_train, y_train, class_names, results, category_names
                  fontsize=17, fontweight="bold", x=0.6)
 
     FIGURES_DIR.mkdir(exist_ok=True)
-    output_path = FIGURES_DIR / f"hierarchical_{class_name.replace(' ', '_')}.png"
+    suffix = "" if split == "val" else f"_{split}"
+    output_path = FIGURES_DIR / f"hierarchical_{class_name.replace(' ', '_')}{suffix}.png"
     fig.savefig(output_path, dpi=300, facecolor="white", bbox_inches="tight")
     plt.close(fig)
     print(f"Figure saved to {output_path}")
@@ -182,6 +183,9 @@ def main():
     parser.add_argument("--split", choices=list(SPLITS), default="val")
     parser.add_argument("--classes", nargs="+", default=["cat", "airplane"])
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
+    parser.add_argument("--contrast", action="store_true",
+                        help="only drawings where direct is right and hierarchical "
+                             "picks the wrong category")
     args = parser.parse_args()
 
     class_names = get_class_names()
@@ -210,10 +214,29 @@ def main():
 
     # One random drawing per chosen class for the poster
     rng = np.random.default_rng(args.seed)
+    direct_predicted = results["direct"][0].argmax(axis=1)
+    hier_category = hier.category_probabilities.argmax(axis=1)
+
     for class_name in args.classes:
-        i = rng.choice(np.flatnonzero(y == class_names.index(class_name)))
-        plot_example(i, X, y, X_train, y_train, class_names, results, category_names, hier)
+        class_id = class_names.index(class_name)
+        candidates = np.flatnonzero(y == class_id)
+
+        if args.contrast:
+            # Direct is right, but step 1 of the hierarchy picks the wrong category
+            direct_right = direct_predicted[candidates] == class_id
+            wrong_category = hier_category[candidates] != category_of[class_id]
+            candidates = candidates[direct_right & wrong_category]
+            print(f"{class_name}: {len(candidates)} matching examples")
+
+        if len(candidates) == 0:
+            print(f"  -> no example for {class_name}, try another class")
+            continue
+
+        i = rng.choice(candidates)
+        plot_example(i, X, y, X_train, y_train, class_names, results,
+                     category_names, hier, args.split)
         print(f"  -> seed {args.seed}, drawing #{i}")
+
 
 if __name__ == "__main__":
     main()

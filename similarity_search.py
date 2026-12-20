@@ -41,7 +41,7 @@ def show_image(ax, pixels, title="", color="black", frame="lightgray", frame_wid
         spine.set_linewidth(frame_width)
 
 
-def plot_example(class_name, query, class_names, X_train, y_train, X_val, top):
+def plot_example(class_name, query, class_names, X_train, y_train, X_query, top, split):
     """The drawing once on the left, its 3 most similar per method on the right."""
 
     fig = plt.figure(figsize=(13, 6.4))
@@ -52,7 +52,7 @@ def plot_example(class_name, query, class_names, X_train, y_train, X_val, top):
 
     # Left: the drawing, large, over both rows
     ax_query = fig.add_subplot(grid[:, 0])
-    show_image(ax_query, X_val[query], f"Zeichnung: {class_name}",
+    show_image(ax_query, X_query[query], f"Zeichnung: {class_name}",
                frame="black", frame_width=3)
 
     for row, (method, label) in enumerate(METHODS.items()):
@@ -85,7 +85,8 @@ def plot_example(class_name, query, class_names, X_train, y_train, X_val, top):
              color="gray")
 
     FIGURES_DIR.mkdir(exist_ok=True)
-    output_path = FIGURES_DIR / f"similar_{class_name.replace(' ', '_')}.png"
+    suffix = "" if split == "val" else f"_{split}"
+    output_path = FIGURES_DIR / f"similar_{class_name.replace(' ', '_')}{suffix}.png"
     fig.savefig(output_path, dpi=300, facecolor="white", bbox_inches="tight")
     plt.close(fig)
     print(f"Figure saved to {output_path}")
@@ -98,41 +99,42 @@ def main():
     parser.add_argument("--classes", nargs="+", default=["cat", "fish"])
     parser.add_argument("--seed", type=int, default=RANDOM_SEED)
     parser.add_argument("--contrast", action="store_true")
+    parser.add_argument("--split", choices=["val", "test"], default="val")
     args = parser.parse_args()
 
     class_names = get_class_names()
     X_train_raw, y_train = load_features("train", "raw", class_names)
-    X_val_raw, y_val = load_features("val", "raw", class_names)
+    X_query_raw, y_query = load_features(args.split, "raw", class_names)
 
     results = {}
     top = {}
 
     for method, label in METHODS.items():
         X_train, y_check = load_features("train", method, class_names)
-        X_val, _ = load_features("val", method, class_names)
+        X_query, _ = load_features(args.split, method, class_names)
         assert np.array_equal(y_check, y_train), "Label order does not match"
 
-        top[method] = find_top_k(X_val, X_train)
+        top[method] = find_top_k(X_query, X_train)
 
         # Precision@3: share of the 3 found images with the correct class
-        hits = y_train[top[method]] == y_val[:, None]
+        hits = y_train[top[method]] == y_query[:, None]
         per_class = {
-            name: float(hits[y_val == i].mean())
+            name: float(hits[y_query == i].mean())
             for i, name in enumerate(class_names)
         }
         results[method] = {
             "precision_at_3": float(hits.mean()),
             "per_class": per_class,
         }
-        print(f"{label:6s} Precision@{TOP_K}: {hits.mean():.2%}")
+        print(f"{label:6s} Precision@{TOP_K} ({args.split}): {hits.mean():.2%}")
 
-    save_results("similarity", results)
+    save_results("similarity" if args.split == "val" else "similarity_test", results)
 
-    # One random validation drawing per chosen class
+    # One random drawing per chosen class
     rng = np.random.default_rng(args.seed)
     for class_name in args.classes:
         class_id = class_names.index(class_name)
-        candidates = np.flatnonzero(y_val == class_id)
+        candidates = np.flatnonzero(y_query == class_id)
 
         if args.contrast:
             # Only drawings where CNN finds 3/3 correct and Pixel at most 1/3
@@ -147,7 +149,8 @@ def main():
             print(f"{class_name}: {len(candidates)} matching examples")
 
         query = rng.choice(candidates)
-        plot_example(class_name, query, class_names, X_train_raw, y_train, X_val_raw, top)
+        plot_example(class_name, query, class_names, X_train_raw, y_train,
+                     X_query_raw, top, args.split)
 
 
 if __name__ == "__main__":
