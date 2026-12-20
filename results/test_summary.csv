@@ -1,0 +1,11 @@
+model;accuracy;top3_accuracy;precision_macro;recall_macro;f1_macro;inference_ms_per_image
+CNN (Ende-zu-Ende);0.8902;0.9547;0.8918;0.8902;0.8905;0.0387
+LogReg (Pixel);0.632;0.8293;0.6271;0.632;0.6287;0.0016
+SVM linear (Pixel);0.6289;0.8133;0.6219;0.6289;0.6229;0.0174
+SVM RBF (Pixel);0.804;0.9182;0.8046;0.804;0.8033;9.9698
+MLP (Pixel);0.7627;0.908;0.7695;0.7627;0.7642;0.0048
+LogReg (CNN-Merkmale);0.8916;0.9533;0.8919;0.8916;0.8915;0.0415
+SVM linear (CNN-Merkmale);0.8898;0.9538;0.8912;0.8898;0.89;0.0536
+SVM RBF (CNN-Merkmale);0.8947;0.9533;0.8954;0.8947;0.8949;2.2615
+MLP (CNN-Merkmale);0.8867;0.956;0.8869;0.8867;0.8864;0.0471
+Hierarchisch (4 CNNs);0.872;0.9484;0.8748;0.872;0.8729;0.3333

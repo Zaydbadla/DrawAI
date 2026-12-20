@@ -1,0 +1,114 @@
+{
+    "models": {
+        "CNN (Ende-zu-Ende)": {
+            "accuracy": 0.8902222222222222,
+            "top3_accuracy": 0.9546666666666667,
+            "precision_macro": 0.8918341184321606,
+            "recall_macro": 0.8902222222222221,
+            "f1_macro": 0.8904646438266783,
+            "inference_ms_per_image": 0.038702933337642915
+        },
+        "LogReg (Pixel)": {
+            "accuracy": 0.632,
+            "top3_accuracy": 0.8293333333333334,
+            "precision_macro": 0.6271491973303308,
+            "recall_macro": 0.632,
+            "f1_macro": 0.6286922006353536,
+            "inference_ms_per_image": 0.0016103555551833578
+        },
+        "SVM linear (Pixel)": {
+            "accuracy": 0.6288888888888889,
+            "top3_accuracy": 0.8133333333333334,
+            "precision_macro": 0.6219352167302304,
+            "recall_macro": 0.6288888888888889,
+            "f1_macro": 0.6229319139812393,
+            "inference_ms_per_image": 0.017434711115331285
+        },
+        "SVM RBF (Pixel)": {
+            "accuracy": 0.804,
+            "top3_accuracy": 0.9182222222222223,
+            "precision_macro": 0.8045805522449709,
+            "recall_macro": 0.8039999999999999,
+            "f1_macro": 0.8033221782131478,
+            "inference_ms_per_image": 9.96975733333319
+        },
+        "MLP (Pixel)": {
+            "accuracy": 0.7626666666666667,
+            "top3_accuracy": 0.908,
+            "precision_macro": 0.7695422170312157,
+            "recall_macro": 0.7626666666666666,
+            "f1_macro": 0.7641833876259655,
+            "inference_ms_per_image": 0.004771644443583985
+        },
+        "LogReg (CNN-Merkmale)": {
+            "accuracy": 0.8915555555555555,
+            "top3_accuracy": 0.9533333333333334,
+            "precision_macro": 0.8918780953224498,
+            "recall_macro": 0.8915555555555557,
+            "f1_macro": 0.8915339800895931,
+            "inference_ms_per_image": 0.04146048889702393
+        },
+        "SVM linear (CNN-Merkmale)": {
+            "accuracy": 0.8897777777777778,
+            "top3_accuracy": 0.9537777777777777,
+            "precision_macro": 0.8911820293127817,
+            "recall_macro": 0.8897777777777777,
+            "f1_macro": 0.8900450494628012,
+            "inference_ms_per_image": 0.053612222222404346
+        },
+        "SVM RBF (CNN-Merkmale)": {
+            "accuracy": 0.8946666666666667,
+            "top3_accuracy": 0.9533333333333334,
+            "precision_macro": 0.8954448986449105,
+            "recall_macro": 0.8946666666666666,
+            "f1_macro": 0.894852623233362,
+            "inference_ms_per_image": 2.261504133335418
+        },
+        "MLP (CNN-Merkmale)": {
+            "accuracy": 0.8866666666666667,
+            "top3_accuracy": 0.956,
+            "precision_macro": 0.886942410021522,
+            "recall_macro": 0.8866666666666667,
+            "f1_macro": 0.886378007282955,
+            "inference_ms_per_image": 0.04710271111172107
+        },
+        "Hierarchisch (4 CNNs)": {
+            "accuracy": 0.872,
+            "top3_accuracy": 0.9484444444444444,
+            "precision_macro": 0.8747834017720145,
+            "recall_macro": 0.872,
+            "f1_macro": 0.8728515868828228,
+            "inference_ms_per_image": 0.3332721333329876
+        }
+    },
+    "similarity_precision_at_3": {
+        "Pixel": 0.6725925925925926,
+        "CNN-Merkmale": 0.8872592592592593
+    },
+    "cnn_splits": {
+        "train": {
+            "accuracy": 0.9966666666666667,
+            "top3_accuracy": 0.9998888888888889,
+            "precision_macro": 0.9966780379229706,
+            "recall_macro": 0.9966666666666667,
+            "f1_macro": 0.9966683354392007,
+            "loss": 0.019353128969669342
+        },
+        "val": {
+            "accuracy": 0.8875555555555555,
+            "top3_accuracy": 0.9608888888888889,
+            "precision_macro": 0.8898132333289878,
+            "recall_macro": 0.8875555555555557,
+            "f1_macro": 0.8878890565106127,
+            "loss": 0.5035715699195862
+        },
+        "test": {
+            "accuracy": 0.8902222222222222,
+            "top3_accuracy": 0.9546666666666667,
+            "precision_macro": 0.8918341184321606,
+            "recall_macro": 0.8902222222222221,
+            "f1_macro": 0.8904646438266783,
+            "loss": 0.5905739068984985
+        }
+    }
+}
