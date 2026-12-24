@@ -82,7 +82,7 @@ pip install -r requirements.txt
    - iPad: `http://<IP-des-Laptops>:7860/`
    - Beamer: `http://<IP-des-Laptops>:7860/display`
 
-Daten und trainierte Modelle liegen nicht im Repository. Die Ergebnisse aller Läufe stehen in `results/`, das Poster liegt in `poster/DrawAI_Poster.pdf`.
+Daten und trainierte Modelle liegen nicht im Repository. Die Ergebnisse aller Läufe stehen in `results/`, das Poster liegt in [poster/DrawAI_Poster.pdf](poster/DrawAI_Poster.pdf).
 
 ## Verwendete Bibliotheken
 
