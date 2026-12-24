@@ -1,0 +1,9 @@
+{
+    "n_test": 2250,
+    "accuracy_direct": 0.8902222222222222,
+    "accuracy_hierarchical": 0.872,
+    "only_direct_right": 102,
+    "only_hierarchical_right": 61,
+    "mcnemar_p_value": 0.0016468724314863742,
+    "ci95_half_width_direct": 0.012917285111354124
+}

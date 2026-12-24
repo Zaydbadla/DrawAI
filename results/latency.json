@@ -1,0 +1,6 @@
+{
+    "device": "cuda",
+    "cnn_only_ms": 1.3435670000035316,
+    "preprocessing_ms": 7.710969999898225,
+    "full_request_ms": 49.695411999709904
+}

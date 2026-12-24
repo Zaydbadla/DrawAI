@@ -1,6 +1,8 @@
-gradio
-numpy
-Pillow
-matplotlib
-scikit-learn
-torch 
+gradio==6.30.0
+joblib==1.6.0
+matplotlib==3.11.2
+numpy==2.5.4
+Pillow==12.3.0
+scikit-learn==1.9.1
+scipy==1.18.1
+torch==2.16.0
